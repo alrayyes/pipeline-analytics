@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.94.10](https://github.com/alrayyes/pipeline-analytics/compare/v0.94.9...v0.94.10) (2026-12-01)
+
+
+### Bug Fixes
+
+* bump alpine from `be26560` to `f59abe6` ([#775](https://github.com/alrayyes/pipeline-analytics/issues/775)) ([b769861](https://github.com/alrayyes/pipeline-analytics/commit/b7698615dc0cbca061c3f880f682a6dab62cf197))
+* bump the go-minor-and-patch group across 1 directory with 3 updates ([#777](https://github.com/alrayyes/pipeline-analytics/issues/777)) ([6957d5d](https://github.com/alrayyes/pipeline-analytics/commit/6957d5df210b83740485f51e7af0e750801d3b25))
+* bump the go-minor-and-patch group across 1 directory with 3 updates ([#785](https://github.com/alrayyes/pipeline-analytics/issues/785)) ([89cffc9](https://github.com/alrayyes/pipeline-analytics/commit/89cffc9e9555f288265d732d3742f8ffa3d0f73c))
+* bump the web-bun-prod-minor-and-patch group across 1 directory with 2 updates ([#778](https://github.com/alrayyes/pipeline-analytics/issues/778)) ([1d5b99d](https://github.com/alrayyes/pipeline-analytics/commit/1d5b99d879f120ca48ccfb60c5f1fdf467745f1a))
+* bump the web-bun-prod-minor-and-patch group across 1 directory with 3 updates ([#781](https://github.com/alrayyes/pipeline-analytics/issues/781)) ([a5bfc73](https://github.com/alrayyes/pipeline-analytics/commit/a5bfc7315beddd3c1e3ae8844cc500571938e63e))
+* bump the web-bun-prod-minor-and-patch group across 1 directory with 3 updates ([#786](https://github.com/alrayyes/pipeline-analytics/issues/786)) ([8119ba9](https://github.com/alrayyes/pipeline-analytics/commit/8119ba9f4cc689d214faa6252873de0bf9d7d9f3))
+* **ci:** pin the Playwright image to 1.65.1 and unblock Vale ([#795](https://github.com/alrayyes/pipeline-analytics/issues/795)) ([ebe0d40](https://github.com/alrayyes/pipeline-analytics/commit/ebe0d40853e8574a6a8faeae8c4ad01e2d4d57fd)), closes [#792](https://github.com/alrayyes/pipeline-analytics/issues/792)
+
 ## [0.94.9](https://github.com/alrayyes/pipeline-analytics/compare/v0.94.8...v0.94.9) (2026-11-12)
 
 
