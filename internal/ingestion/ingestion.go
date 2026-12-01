@@ -107,6 +107,9 @@ type Store interface {
 	// RepoToken returns the decrypted token for internal use (calling the
 	// forge's API) -- never exposed over HTTP.
 	RepoToken(ctx context.Context, id string) (string, error)
+	// SetRepoToken replaces a repo's token, and nothing else about it, or
+	// returns ErrRepoNotFound.
+	SetRepoToken(ctx context.Context, id, token string) error
 	// SetIngestionStatus records whether webhook registration (or later
 	// ingestion) succeeded, and why when it didn't.
 	SetIngestionStatus(ctx context.Context, id string, status Status, reason string) error
@@ -152,6 +155,9 @@ type ForgeClient interface {
 	// directly, for an authoritative check at registration time rather
 	// than trusting a possibly-stale ListAccessibleRepos result.
 	GetRepo(ctx context.Context, req GetRepoRequest) (RepoMetadata, error)
+	// CheckRunAccess reports whether the token can read the repo's workflow
+	// runs, which reconciliation needs and GetRepo doesn't prove.
+	CheckRunAccess(ctx context.Context, req GetRepoRequest) error
 }
 
 // GetRepoRequest is what GetRepo needs to look up one repo.

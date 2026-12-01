@@ -132,6 +132,83 @@ test('a saved token the forge refuses shows the failure and stays saved', async 
 	);
 });
 
+test('a saved token can replace the one of tracked repositories', async ({
+	page,
+	context,
+}) => {
+	await signIn(page, context);
+	await saveGitHubToken(page, 'ghp_replacement7777');
+	await page.route('**/api/forge-tokens/*/apply', (route) =>
+		route.fulfill({
+			json: {
+				results: [
+					{ repoId: 'r1', identifier: 'alrayyes/taken', replaced: true },
+					{
+						repoId: 'r2',
+						identifier: 'alrayyes/refused',
+						replaced: false,
+						reason: 'GitHub refused the token.',
+					},
+				],
+			},
+		}),
+	);
+
+	await page
+		.getByRole('button', {
+			name: 'Apply the GitHub token to tracked repositories',
+		})
+		.click();
+	const dialog = page.getByRole('alertdialog');
+	await expect(dialog).toContainText('keeps its old one');
+	await expectNoViolations(page);
+	await dialog.getByRole('button', { name: 'Apply' }).click();
+
+	await expect(page.getByText('Updated 1 of 2 repositories.')).toBeVisible();
+	await expect(
+		page.getByText('alrayyes/refused kept its old token'),
+	).toContainText('GitHub refused the token.');
+	await expectNoViolations(page);
+});
+
+test('a failed apply is shown, and the dialog stays until the answer is in', async ({
+	page,
+	context,
+}) => {
+	await signIn(page, context);
+	await saveGitHubToken(page, 'ghp_replacement7777');
+
+	const answer = Promise.withResolvers<void>();
+	await page.route('**/api/forge-tokens/*/apply', async (route) => {
+		await answer.promise;
+		await route.fulfill({ status: 500, json: {} });
+	});
+
+	await page
+		.getByRole('button', {
+			name: 'Apply the GitHub token to tracked repositories',
+		})
+		.click();
+	const dialog = page.getByRole('alertdialog');
+	await dialog.getByRole('button', { name: 'Apply' }).click();
+	await expect(
+		dialog.getByRole('button', { name: 'Applying…' }),
+	).toBeDisabled();
+
+	await page.keyboard.press('Escape');
+	// A closing dialog stays visible while it animates out, so ask for its state.
+	await expect(dialog).toHaveAttribute('data-state', 'open');
+
+	answer.resolve();
+	await expect(dialog.getByRole('alert')).toHaveText(
+		'Could not apply the token.',
+	);
+
+	// With the answer in, Escape closes it again.
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+});
+
 test('tokens the browser remembered before are removed, not read', async ({
 	page,
 	context,

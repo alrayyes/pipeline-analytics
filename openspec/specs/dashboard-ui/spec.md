@@ -107,6 +107,35 @@ none is. The browser SHALL NOT keep a token: any left from before is removed.
 - **WHEN** the dashboard loads with tokens left in the browser's storage
 - **THEN** they are removed and never offered
 
+### Requirement: A saved token is applied to tracked repositories
+
+Each saved token in settings SHALL offer to replace the token of the
+repositories tracked on its forge and instance, after the user confirms. The
+dialog SHALL stay open until the answer is in. The page SHALL then say how many
+repositories were updated, and name each one that kept its old token with the
+reason.
+
+#### Scenario: Apply and see the outcome
+
+- **WHEN** the user presses **Apply** on a saved token and confirms
+- **THEN** the page says how many repositories were updated, and which kept
+  their old token and why
+
+#### Scenario: Cancel
+
+- **WHEN** the user cancels the confirmation
+- **THEN** no request is sent
+
+#### Scenario: The request fails
+
+- **WHEN** applying the token fails
+- **THEN** the failure is shown in the dialog
+
+#### Scenario: Closing while it runs
+
+- **WHEN** the user presses Escape before the answer is in
+- **THEN** the dialog stays open
+
 ### Requirement: Failure overview
 
 The system SHALL present, for a selectable window (24h, 7d, 30d) and

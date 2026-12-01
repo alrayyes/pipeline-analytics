@@ -162,6 +162,34 @@ func (c *Client) GetRepo(ctx context.Context, req ingestion.GetRepoRequest) (ing
 	}, nil
 }
 
+// CheckRunAccess implements ingestion.ForgeClient: one run is enough to learn
+// whether the token may read them. A 404 is the missing route ListRecentRuns
+// describes, not a refusal.
+func (c *Client) CheckRunAccess(ctx context.Context, req ingestion.GetRepoRequest) error {
+	owner, name, err := splitIdentifier(req.Identifier)
+	if err != nil {
+		return err
+	}
+
+	api, err := gitea.NewClient(req.InstanceURL,
+		gitea.SetToken(req.Token),
+		gitea.SetContext(ctx),
+		gitea.SetGiteaVersion(""), // skip the live version-check request
+	)
+	if err != nil {
+		return fmt.Errorf("create forgejo client: %w", err)
+	}
+
+	_, resp, err := api.ListRepoActionRuns(owner, name, gitea.ListRepoActionRunsOptions{
+		Page: 1, PageSize: 1,
+	})
+	if err != nil && (resp == nil || resp.StatusCode != http.StatusNotFound) {
+		return fmt.Errorf("list forgejo workflow runs: %w", err)
+	}
+
+	return nil
+}
+
 // ListRecentRuns implements ingestion.ForgeClient. Forgejo has no default
 // rate limit and no documented conditional-request support for this
 // endpoint (design.md's "Ingestion" decision), so every poll fetches the

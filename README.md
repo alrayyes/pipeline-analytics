@@ -90,6 +90,16 @@ neither.
   discovering with no token then uses the saved one. It's stored encrypted
   and never returned, only its last four characters. A forge error that
   repeats a token is logged, stored and returned with the token redacted.
+- When a token expires or is rotated, save the new one and press **Apply** on
+  its row (or `POST /api/forge-tokens/{id}/apply` from a logged-in session):
+  every repository tracked on that forge and instance takes it. A repository
+  whose details or workflow runs the forge won't show it keeps its old one,
+  and you're told why. Write permission can't be checked without changing
+  something, so a token without it replaces one that had it, and re-running or
+  cancelling is then refused. On a public GitHub repository that can include a
+  token that was never granted the repository. Webhooks and history stay as
+  they are, so a repository shown as degraded since registration still is. The
+  next reconciliation uses the new token.
 - A public HTTPS URL the server is reachable at, so GitHub/Forgejo can
   deliver webhooks to it.
 - To build from source: Go 1.27+, and [bun](https://bun.sh) 1.3.x (not 1.4+

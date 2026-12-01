@@ -566,3 +566,37 @@ func TestStore_ForgeTokens(t *testing.T) {
 		require.Equal(t, "ghp_secret1234", got)
 	})
 }
+
+func TestStore_SetRepoToken(t *testing.T) {
+	t.Parallel()
+
+	store := newTestStore(t)
+	ctx := context.Background()
+
+	repo, err := store.CreateRepo(ctx, ingestion.NewRepo{
+		Forge:      ingestion.ForgeGitHub,
+		Identifier: "alrayyes/pipeline-analytics",
+		Token:      "ghp_oldtoken0000",
+	})
+	require.NoError(t, err)
+	require.NoError(t, store.SetRepoToken(ctx, repo.ID, "ghp_newtoken9999"))
+
+	token, err := store.RepoToken(ctx, repo.ID)
+	require.NoError(t, err)
+	require.Equal(t, "ghp_newtoken9999", token)
+
+	got, err := store.GetRepo(ctx, repo.ID)
+	require.NoError(t, err)
+
+	want := repo
+	want.TokenMasked = "****9999"
+	want.CreatedAt = got.CreatedAt
+	require.Equal(t, want, got, "only the token changes, so the webhook secret survives")
+
+	var encrypted []byte
+
+	require.NoError(t, store.DB().QueryRowContext(ctx, "SELECT token_encrypted FROM repos WHERE id = ?", repo.ID).Scan(&encrypted))
+	require.NotContains(t, string(encrypted), "ghp_newtoken9999")
+
+	require.ErrorIs(t, store.SetRepoToken(ctx, "missing", "t"), ingestion.ErrRepoNotFound)
+}

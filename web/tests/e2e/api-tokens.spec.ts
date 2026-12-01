@@ -36,6 +36,10 @@ function expiryText(days: number): RegExp {
 	return new RegExp(`Expires on ${formatted}`);
 }
 
+// Settings keeps an empty live region for saved tokens, which announces nothing.
+const announced = (page: Page) =>
+	page.getByRole('status').filter({ hasText: /\S/ });
+
 test('the API tokens section defaults to 90 days, previews the expiry, and shows the token once', async ({
 	page,
 	context,
@@ -67,7 +71,7 @@ test('the API tokens section defaults to 90 days, previews the expiry, and shows
 	await page.getByRole('button', { name: 'Create token' }).click();
 	expect((await sent).postDataJSON()).toEqual({ ttlSeconds: 30 * DAY_SECONDS });
 
-	const status = page.getByRole('status');
+	const status = announced(page);
 	await expect(status).toContainText('shown once');
 	await expect(status.locator('code')).not.toBeEmpty();
 	await expect(status).toContainText(expiryText(30));
@@ -78,7 +82,7 @@ test('the API tokens section defaults to 90 days, previews the expiry, and shows
 
 	await page.reload();
 	await expect(page.getByText('API tokens', { exact: true })).toBeVisible();
-	await expect(page.getByRole('status')).toHaveCount(0);
+	await expect(announced(page)).toHaveCount(0);
 });
 
 test('a refused creation shows the error and no token', async ({
@@ -94,7 +98,7 @@ test('a refused creation shows the error and no token', async ({
 	await page.getByRole('button', { name: 'Create token' }).click();
 
 	await expect(page.getByRole('alert')).toHaveText('ttlSeconds is invalid');
-	await expect(page.getByRole('status')).toHaveCount(0);
+	await expect(announced(page)).toHaveCount(0);
 });
 
 test('the API tokens section fits a phone and passes axe', async ({

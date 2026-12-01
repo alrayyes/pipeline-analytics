@@ -72,15 +72,16 @@ func mountTelemetry(mux *http.ServeMux, service *metrics.Service) {
 
 // mountForgeTokens registers the saved forge token routes, when there is a
 // store to keep them in.
-func mountForgeTokens(mux *http.ServeMux, store ingestion.ForgeTokenStore) {
+func mountForgeTokens(mux *http.ServeMux, store ingestion.ForgeTokenStore, registrar *ingestion.Registrar) {
 	if store == nil {
 		return
 	}
 
-	h := &forgeTokensHandler{store: store}
+	h := &forgeTokensHandler{store: store, registrar: registrar}
 	mux.HandleFunc("GET /api/forge-tokens", h.list)
 	mux.HandleFunc("PUT /api/forge-tokens", h.save)
 	mux.HandleFunc("DELETE /api/forge-tokens/{tokenId}", h.delete)
+	mux.HandleFunc("POST /api/forge-tokens/{tokenId}/apply", h.apply)
 }
 
 // mountRunActions registers the re-run and cancel routes, when there is a
@@ -137,7 +138,7 @@ func New(deps Deps) http.Handler {
 
 	mountTelemetry(mux, deps.Metrics)
 
-	mountForgeTokens(mux, deps.ForgeTokens)
+	mountForgeTokens(mux, deps.ForgeTokens, deps.Registrar)
 
 	runList := &runListHandler{service: deps.Metrics}
 	mux.HandleFunc("GET /api/runs", runList.list)

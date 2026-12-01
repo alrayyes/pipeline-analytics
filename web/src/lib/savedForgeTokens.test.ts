@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
+	applyForgeToken,
+	applySummary,
 	deleteForgeToken,
 	findSavedToken,
 	listForgeTokens,
@@ -187,5 +189,42 @@ describe('savedTokenLabel', () => {
 		expect(savedTokenLabel(forgejo)).toBe(
 			'Forgejo · https://forgejo.example.com',
 		);
+	});
+});
+
+describe('applyForgeToken', () => {
+	const results = [{ repoId: 'r1', identifier: 'o/n', replaced: true }];
+
+	test('posts to the saved token and returns what happened to each repository', async () => {
+		const { calls, fetchFn } = respond(200, { results });
+
+		expect(await applyForgeToken('t/1', fetchFn)).toEqual(results);
+		expect(calls[0].url).toBe('/api/forge-tokens/t%2F1/apply');
+		expect(calls[0].init?.method).toBe('POST');
+	});
+
+	test('throws on a failed response', async () => {
+		const { fetchFn } = respond(500, {});
+
+		await expect(applyForgeToken('t1', fetchFn)).rejects.toThrow(
+			'Could not apply the token.',
+		);
+	});
+});
+
+describe('applySummary', () => {
+	const done = { repoId: 'r1', identifier: 'o/a', replaced: true };
+	const kept = { repoId: 'r2', identifier: 'o/b', replaced: false };
+
+	test('says so when no repository is tracked there', () => {
+		expect(applySummary([])).toBe('No tracked repository uses this forge.');
+	});
+
+	test('counts one repository in the singular', () => {
+		expect(applySummary([done])).toBe('Updated 1 of 1 repository.');
+	});
+
+	test('counts only the repositories that took the token', () => {
+		expect(applySummary([done, kept])).toBe('Updated 1 of 2 repositories.');
 	});
 });

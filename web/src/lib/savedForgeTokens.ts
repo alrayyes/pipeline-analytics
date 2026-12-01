@@ -65,6 +65,36 @@ export async function deleteForgeToken(
 	if (!res.ok) throw new Error('Could not delete the token.');
 }
 
+export interface TokenReplacement {
+	repoId: string;
+	identifier: string;
+	replaced: boolean;
+	reason?: string;
+}
+
+// Gives the saved token to every repository tracked on its forge and instance.
+export async function applyForgeToken(
+	id: string,
+	fetchFn: Fetcher = fetch,
+): Promise<TokenReplacement[]> {
+	const res = await fetchFn(
+		`/api/forge-tokens/${encodeURIComponent(id)}/apply`,
+		{ method: 'POST' },
+	);
+	if (!res.ok) throw new Error('Could not apply the token.');
+
+	return ((await res.json()) as { results: TokenReplacement[] }).results;
+}
+
+export function applySummary(results: TokenReplacement[]): string {
+	if (results.length === 0) return 'No tracked repository uses this forge.';
+
+	const updated = results.filter((result) => result.replaced).length;
+	const noun = results.length === 1 ? 'repository' : 'repositories';
+
+	return `Updated ${updated} of ${results.length} ${noun}.`;
+}
+
 // The server matches an instance URL after trimming spaces and a trailing
 // slash, so this does the same -- a looser match here would say "saved token
 // in use" for a registration the server then refuses.

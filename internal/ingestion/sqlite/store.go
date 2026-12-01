@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/alrayyes/pipeline-analytics/internal/crypto"
@@ -266,6 +265,33 @@ func (s *Store) SetIngestionStatus(ctx context.Context, id string, status ingest
 	return nil
 }
 
+// SetRepoToken implements ingestion.Store.
+func (s *Store) SetRepoToken(ctx context.Context, id, token string) error {
+	encrypted, err := crypto.Encrypt(s.key, []byte(token))
+	if err != nil {
+		return fmt.Errorf("encrypt token: %w", err)
+	}
+
+	result, err := s.db.ExecContext(ctx,
+		"UPDATE repos SET token_encrypted = ?, token_masked = ? WHERE id = ?",
+		encrypted, ingestion.MaskToken(token), id,
+	)
+	if err != nil {
+		return fmt.Errorf("update token: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("read rows affected: %w", err)
+	}
+
+	if rows == 0 {
+		return ingestion.ErrRepoNotFound
+	}
+
+	return nil
+}
+
 // RepoToken implements ingestion.Store.
 func (s *Store) RepoToken(ctx context.Context, id string) (string, error) {
 	var encrypted []byte
@@ -330,7 +356,7 @@ func tokenScope(forge ingestion.Forge, instanceURL string) string {
 		return ""
 	}
 
-	return strings.TrimRight(strings.TrimSpace(instanceURL), "/")
+	return ingestion.NormalizeInstanceURL(instanceURL)
 }
 
 // SaveForgeToken implements ingestion.ForgeTokenStore.

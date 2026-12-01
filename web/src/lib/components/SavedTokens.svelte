@@ -28,11 +28,14 @@ import {
 	TableRow,
 } from '#lib/components/ui/table/index.js';
 import {
+	applyForgeToken,
+	applySummary,
 	deleteForgeToken,
 	listForgeTokens,
 	type SavedForgeToken,
 	savedTokenLabel,
 	saveForgeToken,
+	type TokenReplacement,
 } from '#lib/savedForgeTokens.js';
 
 const FORGE_LABELS = { github: 'GitHub', forgejo: 'Forgejo' } as const;
@@ -83,6 +86,30 @@ async function handleSave(event: SubmitEvent): Promise<void> {
 	}
 }
 
+let applyTarget = $state<SavedForgeToken | null>(null);
+let applyBusy = $state(false);
+let applyError = $state<string | null>(null);
+let applied = $state<TokenReplacement[] | null>(null);
+
+async function handleApply(event: MouseEvent): Promise<void> {
+	// The dialog stays open until the answer is in, so a failure shows there.
+	event.preventDefault();
+	if (!applyTarget) return;
+
+	applyBusy = true;
+	applyError = null;
+
+	try {
+		applied = await applyForgeToken(applyTarget.id);
+		applyTarget = null;
+	} catch (err) {
+		applyError =
+			err instanceof Error ? err.message : 'Could not apply the token.';
+	} finally {
+		applyBusy = false;
+	}
+}
+
 let deleteTarget = $state<SavedForgeToken | null>(null);
 let deleteBusy = $state(false);
 let deleteError = $state<string | null>(null);
@@ -109,7 +136,8 @@ async function handleDelete(): Promise<void> {
 <p class="text-sm text-muted-foreground">
 	Used when you register a repository, so you don't paste a token again. They
 	are stored encrypted on the server and only the last four characters are ever
-	shown. Repositories already registered keep working if you delete one.
+	shown. Repositories already registered keep working if you delete one. To
+	give them a new token, save it and press Apply.
 </p>
 
 {#if loadError}
@@ -122,7 +150,7 @@ async function handleDelete(): Promise<void> {
 			<TableRow>
 				<TableHead>Forge</TableHead>
 				<TableHead>Token</TableHead>
-				<TableHead class="sr-only">Delete</TableHead>
+				<TableHead class="sr-only">Actions</TableHead>
 			</TableRow>
 		</TableHeader>
 		<TableBody>
@@ -130,7 +158,19 @@ async function handleDelete(): Promise<void> {
 				<TableRow>
 					<TableCell class="font-medium break-all">{savedTokenLabel(saved)}</TableCell>
 					<TableCell><code>{saved.tokenMasked}</code></TableCell>
-					<TableCell>
+					<TableCell class="text-right">
+						<Button
+							variant="ghost"
+							size="sm"
+							aria-label="Apply the {savedTokenLabel(saved)} token to tracked repositories"
+							onclick={() => {
+								applyError = null;
+								applied = null;
+								applyTarget = saved;
+							}}
+						>
+							Apply
+						</Button>
 						<Button
 							variant="ghost"
 							size="sm"
@@ -148,6 +188,20 @@ async function handleDelete(): Promise<void> {
 		</TableBody>
 	</Table>
 {/if}
+
+<!-- Always in the page, so a screen reader hears the answer arrive. -->
+<div role="status" class="text-sm text-muted-foreground">
+	{#if applied}
+		<p class="mt-4">{applySummary(applied)}</p>
+		<ul>
+			{#each applied.filter((result) => !result.replaced) as kept (kept.repoId)}
+				<li class="break-all text-destructive">
+					{kept.identifier} kept its old token: {kept.reason}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</div>
 
 <form class="mt-6 grid gap-4" onsubmit={handleSave}>
 	<h2 class="text-sm font-medium">Save a token</h2>
@@ -203,6 +257,34 @@ async function handleDelete(): Promise<void> {
 		{saveBusy ? 'Saving…' : 'Save token'}
 	</Button>
 </form>
+
+<AlertDialog
+	open={applyTarget !== null}
+	onOpenChange={(open) => !open && (applyTarget = null)}
+>
+	<AlertDialogContent escapeKeydownBehavior={applyBusy ? 'ignore' : 'close'}>
+		<AlertDialogHeader>
+			<AlertDialogTitle>
+				Apply the {applyTarget ? savedTokenLabel(applyTarget) : ''} token?
+			</AlertDialogTitle>
+			<AlertDialogDescription>
+				Every repository tracked there will use this token instead of its own.
+				A repository whose details or workflow runs the forge won't show it
+				keeps its old one. Write access, which re-running and cancelling need,
+				can't be checked. Webhooks and history stay as they are.
+			</AlertDialogDescription>
+		</AlertDialogHeader>
+		{#if applyError}
+			<p role="alert" class="text-sm text-destructive">{applyError}</p>
+		{/if}
+		<AlertDialogFooter>
+			<AlertDialogCancel disabled={applyBusy}>Cancel</AlertDialogCancel>
+			<AlertDialogAction disabled={applyBusy} onclick={handleApply}>
+				{applyBusy ? 'Applying…' : 'Apply'}
+			</AlertDialogAction>
+		</AlertDialogFooter>
+	</AlertDialogContent>
+</AlertDialog>
 
 <AlertDialog
 	open={deleteTarget !== null}
