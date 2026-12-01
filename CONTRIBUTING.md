@@ -211,9 +211,13 @@ reads these to compute the next version.
   `main`.
 - Spec-first for any new HTTP endpoint: [`openapi/openapi.yaml`](openapi/openapi.yaml)
   gets the addition, reviewed on its own, before the handler.
-- CI has to be green (`build, vet, test`, `golangci-lint`, `redocly-lint`,
-  `frontend`, `e2e`, `docker build` — all required checks on `main`) before a
-  PR merges.
+- CI has to be green before a PR merges. The required checks on `main` are
+  `build, vet, test`, `golangci-lint`, `redocly-lint`, `frontend`, `e2e`,
+  `docker build`, `markdown format (prettier)`,
+  `markdown structure (markdownlint)`, `prose mechanics (ltex)` and `changes`.
+  A branch also has to contain the latest `main`. The other jobs depend on
+  `changes` and count as passed when they're skipped, so it has to be required
+  for its own failure to block a merge.
 - The project's current capabilities are specced under
   [`openspec/specs/`](openspec/specs/); a new one goes through
   [OpenSpec](https://github.com/Fission-AI/OpenSpec)'s
