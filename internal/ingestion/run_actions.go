@@ -150,7 +150,7 @@ func (s *RunActionService) act(ctx context.Context, runID string, action RunActi
 	}
 
 	if err != nil {
-		return fmt.Errorf("%s run: %w", action, err)
+		return fmt.Errorf("%s run: %w", action, redactToken(err, token))
 	}
 
 	return nil

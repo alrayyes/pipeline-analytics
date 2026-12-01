@@ -87,7 +87,7 @@ func (r *Reconciler) ReconcileRepo(ctx context.Context, repo Repo) error {
 		KnownRuns:   knownRuns,
 	})
 	if err != nil {
-		return fmt.Errorf("list recent runs: %w", err)
+		return fmt.Errorf("list recent runs: %w", redactToken(err, token))
 	}
 
 	if result.NotModified {

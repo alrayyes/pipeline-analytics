@@ -128,6 +128,6 @@ func (s *JobLogService) Tail(ctx context.Context, runID, jobID string, lines int
 	case errors.Is(err, ErrLogUnreachable):
 		return unavailable(LogUnreachable), nil
 	default:
-		return JobLogResult{}, fmt.Errorf("read job log: %w", err)
+		return JobLogResult{}, fmt.Errorf("read job log: %w", redactToken(err, token))
 	}
 }
