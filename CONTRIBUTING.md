@@ -211,13 +211,32 @@ reads these to compute the next version.
   `main`.
 - Spec-first for any new HTTP endpoint: [`openapi/openapi.yaml`](openapi/openapi.yaml)
   gets the addition, reviewed on its own, before the handler.
-- CI has to be green (`build, vet, test`, `golangci-lint`, `redocly-lint`,
-  `frontend`, `e2e`, `docker build` — all required checks on `main`) before a
-  PR merges.
+- CI has to be green before a PR merges. The required checks on `main` are
+  `build, vet, test`, `golangci-lint`, `redocly-lint`, `frontend`, `e2e`,
+  `docker build`, `markdown format (prettier)`,
+  `markdown structure (markdownlint)`, `prose mechanics (ltex)` and `changes`.
+  A branch also has to contain the latest `main`. The other jobs depend on
+  `changes` and count as passed when they're skipped, so it has to be required
+  for its own failure to block a merge.
 - The project's current capabilities are specced under
   [`openspec/specs/`](openspec/specs/); a new one goes through
   [OpenSpec](https://github.com/Fission-AI/OpenSpec)'s
   `openspec/changes/` proposal flow before it's implemented.
+
+## Dependabot merges
+
+Dependabot pull requests arm auto-merge themselves, under `RELEASE_TOKEN`. A
+merge made with the default `GITHUB_TOKEN` starts no workflows, so `main` would
+get no CI run and a `fix:` bump no release. A run that Dependabot triggers can't
+read Actions secrets, so the repository holds `RELEASE_TOKEN` twice: under
+Settings → Secrets and variables → Actions, and again under Dependabot. Rotate
+both together.
+
+`.github/scripts/auto-merge-token.test.sh` runs in the `changes` job. It fails
+when a `*auto-merge.yml` workflow has no `gh pr merge` or `gh api …/merge` step
+it recognizes, or when such a step doesn't set `GH_TOKEN` to `RELEASE_TOKEN`. It
+reads text, not YAML, so it guards against the usual slip and proves nothing
+more.
 
 ## Releases
 
