@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.94.11](https://github.com/alrayyes/pipeline-analytics/compare/v0.94.10...v0.94.11) (2026-12-01)
+
+
+### Bug Fixes
+
+* redact forge tokens from forge errors ([#799](https://github.com/alrayyes/pipeline-analytics/issues/799)) ([7dffe28](https://github.com/alrayyes/pipeline-analytics/commit/7dffe2832d5b2f85b9f3bf704748e1a5af15b3b9)), closes [#794](https://github.com/alrayyes/pipeline-analytics/issues/794)
+
 ## [0.94.10](https://github.com/alrayyes/pipeline-analytics/compare/v0.94.9...v0.94.10) (2026-12-01)
 
 
