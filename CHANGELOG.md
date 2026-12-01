@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.95.0](https://github.com/alrayyes/pipeline-analytics/compare/v0.94.11...v0.95.0) (2026-12-01)
+
+
+### Features
+
+* replace the token of tracked repositories ([#802](https://github.com/alrayyes/pipeline-analytics/issues/802)) ([8a0db2f](https://github.com/alrayyes/pipeline-analytics/commit/8a0db2f39375a7fedf0d21cb81c9cf5e6fd87f8f)), closes [#794](https://github.com/alrayyes/pipeline-analytics/issues/794)
+
 ## [0.94.11](https://github.com/alrayyes/pipeline-analytics/compare/v0.94.10...v0.94.11) (2026-12-01)
 
 
