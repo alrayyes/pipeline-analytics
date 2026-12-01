@@ -51,6 +51,7 @@ jobs:
       - name: test the filter
         run: |
           .github/scripts/changes.test.sh
+          .github/scripts/changes-step.test.sh
           .github/scripts/hook-guard.test.sh
           .github/scripts/ci-needs.test.sh
           .github/scripts/lefthook-off.test.sh
@@ -75,11 +76,16 @@ jobs:
           # runs everything: its deploy replaces the whole Pages site, so a
           # docs-only push that skipped the report jobs would delete their
           # reports (rules/published-reports.md).
+          # Each command runs on its own line, not in a pipe: under the default
+          # shell a failed `git diff` in a pipe reads as "nothing changed", so
+          # every gated job would skip and still pass.
           if [ "$EVENT" = push ] || [ -z "$base" ] || [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-            .github/scripts/changes.sh --all | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+            groups=$(.github/scripts/changes.sh --all)
           else
-            git diff --name-only "$base" HEAD | .github/scripts/changes.sh | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+            files=$(git diff --name-only "$base" HEAD)
+            groups=$(.github/scripts/changes.sh <<<"$files")
           fi
+          tee -a "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY" <<<"$groups"
 
   test:
     name: build, vet, test
