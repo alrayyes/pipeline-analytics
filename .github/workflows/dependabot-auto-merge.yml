@@ -6,9 +6,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-  pull-requests: write
+# Nothing here uses GITHUB_TOKEN: the merge runs under RELEASE_TOKEN.
+permissions: {}
 
 jobs:
   auto-merge:
@@ -18,7 +17,12 @@ jobs:
     steps:
       # Every update type, majors included, merges itself once the same required checks every other PR waits on
       # go green (CLAUDE.md's standing exception for dependency-bot PRs).
+      #
+      # RELEASE_TOKEN, not GITHUB_TOKEN: a push made with the default token
+      # starts no workflows, so the merge would run neither CI nor Release on
+      # main (#791). A run Dependabot triggers reads Dependabot secrets, not
+      # Actions secrets, so the token is stored in both places.
       - run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}

@@ -60,6 +60,7 @@ jobs:
           .github/scripts/wait-for-artifact.test.sh
           .github/scripts/playwright-image.test.sh
           .github/scripts/lint-mechanics.test.sh
+          .github/scripts/auto-merge-token.test.sh
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
