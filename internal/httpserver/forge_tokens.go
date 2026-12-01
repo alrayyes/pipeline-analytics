@@ -3,7 +3,10 @@ package httpserver
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
+	"slices"
 
 	"github.com/alrayyes/pipeline-analytics/internal/ingestion"
 )
@@ -30,11 +33,11 @@ type saveForgeTokenDTO struct {
 	Token              string `json:"token"`
 }
 
-// forgeTokensHandler manages the tokens saved for registering repos. All
-// three routes are session-only, like API tokens and passkeys, and none ever
+// forgeTokensHandler manages the saved forge tokens. All its routes are session-only, like API tokens and passkeys, and none ever
 // returns a token: only its masked form (openapi.yaml, /api/forge-tokens).
 type forgeTokensHandler struct {
-	store ingestion.ForgeTokenStore
+	store     ingestion.ForgeTokenStore
+	registrar *ingestion.Registrar
 }
 
 // requireSessionAuth answers 401 unless the request came from a session.
@@ -111,6 +114,71 @@ func (h *forgeTokensHandler) save(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, toSavedForgeTokenDTO(saved))
+}
+
+type tokenReplacementDTO struct {
+	RepoID     string `json:"repoId"`
+	Identifier string `json:"identifier"`
+	Replaced   bool   `json:"replaced"`
+	Reason     string `json:"reason,omitempty"`
+}
+
+// apply gives the saved token to every repo already tracked on its forge and
+// instance.
+func (h *forgeTokensHandler) apply(w http.ResponseWriter, r *http.Request) {
+	if !requireSessionAuth(w, r) {
+		return
+	}
+
+	saved, token, err := h.savedToken(r.Context(), r.PathValue("tokenId"))
+	if errors.Is(err, ingestion.ErrSavedTokenNotFound) {
+		writeError(w, http.StatusNotFound, "not_found", "saved token not found")
+
+		return
+	}
+
+	if err != nil {
+		slog.ErrorContext(r.Context(), "read saved token failed", slog.Any("error", err))
+		writeError(w, http.StatusInternalServerError, "internal_error", "read saved token")
+
+		return
+	}
+
+	results, err := h.registrar.ReplaceToken(r.Context(), saved.Forge, saved.ForgejoInstanceURL, token)
+	if err != nil {
+		slog.ErrorContext(r.Context(), "apply saved token failed", slog.Any("error", err))
+		writeError(w, http.StatusInternalServerError, "internal_error", "apply saved token")
+
+		return
+	}
+
+	dtos := make([]tokenReplacementDTO, 0, len(results))
+	for _, result := range results {
+		dtos = append(dtos, tokenReplacementDTO(result))
+	}
+
+	writeJSON(w, http.StatusOK, map[string][]tokenReplacementDTO{"results": dtos})
+}
+
+// savedToken is the saved token with the id, masked and in the clear, or
+// ingestion.ErrSavedTokenNotFound.
+func (h *forgeTokensHandler) savedToken(ctx context.Context, id string) (ingestion.SavedToken, string, error) {
+	tokens, err := h.store.ListForgeTokens(ctx)
+	if err != nil {
+		return ingestion.SavedToken{}, "", fmt.Errorf("list saved tokens: %w", err)
+	}
+
+	i := slices.IndexFunc(tokens, func(t ingestion.SavedToken) bool { return t.ID == id })
+	if i < 0 {
+		return ingestion.SavedToken{}, "", ingestion.ErrSavedTokenNotFound
+	}
+
+	token, err := h.store.ForgeToken(ctx, tokens[i].Forge, tokens[i].ForgejoInstanceURL)
+	if err != nil {
+		return ingestion.SavedToken{}, "", fmt.Errorf("read saved token: %w", err)
+	}
+
+	return tokens[i], token, nil
 }
 
 func (h *forgeTokensHandler) delete(w http.ResponseWriter, r *http.Request) {

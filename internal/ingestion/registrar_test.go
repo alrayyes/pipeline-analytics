@@ -17,6 +17,10 @@ type fakeStore struct {
 	mu    sync.Mutex
 	repos map[string]ingestion.Repo
 	seq   int
+	// replaced is the token each repo was given by SetRepoToken.
+	replaced map[string]string
+	// setTokenErr fails SetRepoToken for the repo with that id.
+	setTokenErr map[string]error
 }
 
 func newFakeStore() *fakeStore {
@@ -83,8 +87,28 @@ func (f *fakeStore) GetRepo(_ context.Context, id string) (ingestion.Repo, error
 	return repo, nil
 }
 
-func (f *fakeStore) RepoToken(context.Context, string) (string, error) {
-	return "", nil
+func (f *fakeStore) RepoToken(_ context.Context, id string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.replaced[id], nil
+}
+
+func (f *fakeStore) SetRepoToken(_ context.Context, id, token string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if err := f.setTokenErr[id]; err != nil {
+		return err
+	}
+
+	if f.replaced == nil {
+		f.replaced = map[string]string{}
+	}
+
+	f.replaced[id] = token
+
+	return nil
 }
 
 func (f *fakeStore) DeleteRepo(_ context.Context, id string) error {
@@ -153,6 +177,10 @@ func (f *fakeForgeClient) ListRecentRuns(ctx context.Context, req ingestion.List
 	}
 
 	return ingestion.ListRunsResult{}, nil
+}
+
+func (f *fakeForgeClient) CheckRunAccess(context.Context, ingestion.GetRepoRequest) error {
+	return nil
 }
 
 func (f *fakeForgeClient) GetRepo(context.Context, ingestion.GetRepoRequest) (ingestion.RepoMetadata, error) {

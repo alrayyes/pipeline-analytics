@@ -166,6 +166,34 @@ for registration and discovery when the request carries no token.
 - **WHEN** an API token, not a session, calls the saved token endpoints
 - **THEN** the answer is `401`
 
+### Requirement: A tracked repo's token can be replaced
+
+The system SHALL let a signed-in session give a saved token to every repo
+tracked on its forge and Forgejo instance, leaving webhooks, webhook secrets
+and stored history unchanged.
+
+#### Scenario: The forge accepts the token
+
+- **WHEN** a saved token is applied and the forge shows a repo and its
+  workflow runs to it
+- **THEN** that repo uses the new token, and no response contains it
+
+#### Scenario: The forge refuses the token
+
+- **WHEN** the forge refuses the token for a repo
+- **THEN** the repo keeps its old token, and the answer says why with the token
+  redacted
+
+#### Scenario: The token can't read workflow runs
+
+- **WHEN** the forge shows a repo to the token but not its workflow runs
+- **THEN** the repo keeps its old token
+
+#### Scenario: An API token or an agent
+
+- **WHEN** an API token, not a session, applies a saved token
+- **THEN** the answer is `401`, and no agent tool applies one
+
 ### Requirement: Run commit metadata
 
 The system SHALL record, for each ingested run, its branch, head

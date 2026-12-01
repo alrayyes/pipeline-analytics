@@ -178,6 +178,24 @@ func (c *Client) GetRepo(ctx context.Context, req ingestion.GetRepoRequest) (ing
 	}, nil
 }
 
+// CheckRunAccess implements ingestion.ForgeClient: one run is enough to learn
+// whether the token has Actions read access.
+func (c *Client) CheckRunAccess(ctx context.Context, req ingestion.GetRepoRequest) error {
+	owner, name, err := splitIdentifier(req.Identifier)
+	if err != nil {
+		return err
+	}
+
+	var payload struct{}
+
+	runsURL := fmt.Sprintf("%srepos/%s/%s/actions/runs?per_page=1", c.baseURLString(), owner, name)
+	if _, _, err := c.conditionalGet(ctx, runsURL, req.Token, "", &payload); err != nil {
+		return fmt.Errorf("list workflow runs: %w", err)
+	}
+
+	return nil
+}
+
 // ListRecentRuns implements ingestion.ForgeClient. The run-list request is
 // conditional (If-None-Match/ETag); a 304 short-circuits before any jobs
 // are fetched, since nothing about the run list changed. go-github's typed

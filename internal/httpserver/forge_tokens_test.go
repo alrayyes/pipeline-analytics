@@ -187,7 +187,7 @@ func TestForgeTokens(t *testing.T) {
 		require.Equal(t, http.StatusUnauthorized, anon.Code)
 
 		// A real API token authenticates elsewhere but isn't a session, so
-		// none of the three routes answers it.
+		// none of these routes answers it.
 		userID, err := authStore.Session(context.Background(), srv.sessionCookie.Value)
 		require.NoError(t, err)
 
@@ -198,6 +198,7 @@ func TestForgeTokens(t *testing.T) {
 			{http.MethodGet, "/api/forge-tokens", ""},
 			{http.MethodPut, "/api/forge-tokens", `{"forge":"github","token":"t"}`},
 			{http.MethodDelete, "/api/forge-tokens/x", ""},
+			{http.MethodPost, "/api/forge-tokens/x/apply", ""},
 		} {
 			req := httptest.NewRequest(call.method, call.path, strings.NewReader(call.body))
 			req.Header.Set("Authorization", "Bearer "+raw)
@@ -338,4 +339,70 @@ func TestSavedTokens_NotServedWithoutAStore(t *testing.T) {
 	// An unrouted path falls through to the static shell, never to a handler.
 	require.NotContains(t, do(srv, http.MethodGet, "/api/forge-tokens", "").Body.String(), `"tokens"`)
 	require.Equal(t, http.StatusBadRequest, do(srv, http.MethodPost, "/api/repos/discover", `{"forge":"github"}`).Code, "a token must be given each time")
+}
+
+var errForbiddenToken = errors.New("403 for ghp_replacement9999")
+
+func TestApplySavedToken(t *testing.T) {
+	t.Parallel()
+
+	t.Run("gives the tracked repos the saved token without returning it", func(t *testing.T) {
+		t.Parallel()
+
+		srv, recorder := newTokenServer(t)
+		require.Equal(t, http.StatusCreated, do(srv, http.MethodPost, "/api/repos", `{"forge":"github","identifier":"o/n","token":"ghp_expired00000"}`).Code)
+		id, _ := saveToken(t, srv, `{"forge":"github","token":"ghp_replacement9999"}`)["id"].(string)
+		recorder.webhookToken = ""
+
+		rec := do(srv, http.MethodPost, "/api/forge-tokens/"+id+"/apply", "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+		var out struct {
+			Results []map[string]any `json:"results"`
+		}
+
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
+		require.Len(t, out.Results, 1)
+		require.Equal(t, "o/n", out.Results[0]["identifier"])
+		require.Equal(t, true, out.Results[0]["replaced"])
+		require.NotContains(t, rec.Body.String(), "ghp_replacement9999")
+		require.Equal(t, "ghp_replacement9999", recorder.getRepoToken)
+		require.Empty(t, recorder.webhookToken, "the webhook is not touched")
+		require.Contains(t, do(srv, http.MethodGet, "/api/repos", "").Body.String(), "****9999")
+	})
+
+	t.Run("says which repo kept its old token, and why, without the token", func(t *testing.T) {
+		t.Parallel()
+
+		srv, recorder := newTokenServer(t)
+		require.Equal(t, http.StatusCreated, do(srv, http.MethodPost, "/api/repos", `{"forge":"github","identifier":"o/n","token":"ghp_expired00000"}`).Code)
+		id, _ := saveToken(t, srv, `{"forge":"github","token":"ghp_replacement9999"}`)["id"].(string)
+		recorder.runAccessErr = errForbiddenToken
+
+		rec := do(srv, http.MethodPost, "/api/forge-tokens/"+id+"/apply", "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"replaced":false`)
+		require.Contains(t, rec.Body.String(), `"reason":"check workflow run access: 403 for [redacted]"`)
+		require.NotContains(t, rec.Body.String(), "ghp_replacement9999")
+		require.Contains(t, do(srv, http.MethodGet, "/api/repos", "").Body.String(), "****0000")
+	})
+
+	t.Run("with nothing tracked on the forge the results are an empty array", func(t *testing.T) {
+		t.Parallel()
+
+		srv, _ := newTokenServer(t)
+		id, _ := saveToken(t, srv, `{"forge":"github","token":"ghp_replacement9999"}`)["id"].(string)
+
+		rec := do(srv, http.MethodPost, "/api/forge-tokens/"+id+"/apply", "")
+		require.Equal(t, http.StatusOK, rec.Code)
+		require.JSONEq(t, `{"results":[]}`, rec.Body.String())
+	})
+
+	t.Run("an unknown saved token is not found", func(t *testing.T) {
+		t.Parallel()
+
+		srv, _ := newTokenServer(t)
+
+		require.Equal(t, http.StatusNotFound, do(srv, http.MethodPost, "/api/forge-tokens/x/apply", "").Code)
+	})
 }

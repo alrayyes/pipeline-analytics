@@ -674,3 +674,50 @@ func TestClient_GetRepo(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestClient_CheckRunAccess(t *testing.T) {
+	t.Parallel()
+
+	check := func(t *testing.T, status int, seen *http.Request) error {
+		t.Helper()
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if seen != nil {
+				*seen = *r.Clone(context.Background())
+			}
+
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"total_count": 0, "workflow_runs": []}`))
+		}))
+		defer server.Close()
+
+		client, err := forgejoclient.NewClient()
+		require.NoError(t, err)
+
+		return client.CheckRunAccess(context.Background(), ingestion.GetRepoRequest{InstanceURL: server.URL, Identifier: "o/n", Token: "tok"})
+	}
+
+	t.Run("asks for one run with the token", func(t *testing.T) {
+		t.Parallel()
+
+		var seen http.Request
+
+		require.NoError(t, check(t, http.StatusOK, &seen))
+		require.Equal(t, "/api/v1/repos/o/n/actions/runs", seen.URL.Path)
+		require.Equal(t, "1", seen.URL.Query().Get("limit"))
+		require.Equal(t, "token tok", seen.Header.Get("Authorization"))
+	})
+
+	t.Run("a token without Actions access is refused", func(t *testing.T) {
+		t.Parallel()
+
+		require.Error(t, check(t, http.StatusForbidden, nil))
+	})
+
+	t.Run("a repo with no runs route is not a refusal", func(t *testing.T) {
+		t.Parallel()
+
+		require.NoError(t, check(t, http.StatusNotFound, nil))
+	})
+}

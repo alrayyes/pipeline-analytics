@@ -33,6 +33,8 @@ type fakeForgeClient struct {
 	// check Register now runs first.
 	getRepoMeta ingestion.RepoMetadata
 	getRepoErr  error
+	// runAccessErr is what CheckRunAccess answers.
+	runAccessErr error
 }
 
 func (f *fakeForgeClient) RateLimitFor(token string) (ingestion.RateLimitSnapshot, bool) {
@@ -47,6 +49,10 @@ func (f *fakeForgeClient) CreateWebhook(context.Context, ingestion.CreateWebhook
 
 func (f *fakeForgeClient) ListRecentRuns(context.Context, ingestion.ListRunsRequest) (ingestion.ListRunsResult, error) {
 	return ingestion.ListRunsResult{}, nil
+}
+
+func (f *fakeForgeClient) CheckRunAccess(context.Context, ingestion.GetRepoRequest) error {
+	return f.runAccessErr
 }
 
 func (f *fakeForgeClient) GetRepo(context.Context, ingestion.GetRepoRequest) (ingestion.RepoMetadata, error) {
