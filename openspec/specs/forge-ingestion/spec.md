@@ -23,6 +23,10 @@ The system SHALL store every GitHub and Forgejo access token encrypted at rest a
 - **WHEN** the user views a tracked repo's settings after registration
 - **THEN** the system shows only a masked/truncated representation of the stored token, never the full value
 
+#### Scenario: A forge error repeats the token
+- **WHEN** a forge answers with an error that contains the token it was sent
+- **THEN** the system replaces the token before it logs, stores or returns that error
+
 ### Requirement: Webhook registration on tracking
 The system SHALL create a webhook on a repository when it is registered for tracking, subscribed to workflow run and job events, secured with a per-repo signing secret.
 

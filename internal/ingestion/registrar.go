@@ -79,7 +79,7 @@ func (r *Registrar) Register(ctx context.Context, in NewRepo) (Repo, error) {
 		Secret:      repo.WebhookSecret,
 	})
 	if err != nil {
-		return r.degrade(ctx, repo, err.Error())
+		return r.degrade(ctx, repo, redactToken(err, in.Token).Error())
 	}
 
 	if err := r.store.SetIngestionStatus(ctx, repo.ID, StatusActive, ""); err != nil {
@@ -107,7 +107,7 @@ func (r *Registrar) Discover(ctx context.Context, forge Forge, instanceURL, toke
 		Token:       token,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("discover repos: %w", err)
+		return nil, fmt.Errorf("discover repos: %w", redactToken(err, token))
 	}
 
 	slog.DebugContext(ctx, "repo discovery completed", "forge", forge, "repos", len(repos))

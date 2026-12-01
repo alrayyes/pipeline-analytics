@@ -76,3 +76,48 @@ func TestMigrate_DedupesPreExistingRepos(t *testing.T) {
 	require.NoError(t, conn.QueryRowContext(ctx, "SELECT id FROM repos").Scan(&remainingID))
 	require.Equal(t, "older", remainingID)
 }
+
+// TestMigrate_RedactsStoredIngestionReasons covers a reason stored before
+// forge errors were redacted: Forgejo's names the token it rejected (#794).
+func TestMigrate_RedactsStoredIngestionReasons(t *testing.T) {
+	t.Parallel()
+
+	conn, err := db.Open(":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, conn.Close()) })
+
+	ctx := context.Background()
+
+	provider, err := goose.NewProvider(goose.DialectSQLite3, conn, os.DirFS("migrations"))
+	require.NoError(t, err)
+	_, err = provider.UpTo(ctx, 10)
+	require.NoError(t, err)
+
+	reasons := map[string]struct{ stored, want string }{
+		"leaked": {
+			"create forgejo webhook: access token does not exist [sha: 0123abcd]",
+			"create forgejo webhook: access token does not exist [sha: [redacted]]",
+		},
+		"trailing": {
+			"a [sha: 0123abcd] b",
+			"a [sha: [redacted]] b",
+		},
+		"harmless": {"insufficient scope", "insufficient scope"},
+	}
+
+	for id, reason := range reasons {
+		_, err := conn.ExecContext(ctx, `
+			INSERT INTO repos (id, forge, identifier, token_encrypted, token_masked, webhook_secret, ingestion_status, ingestion_status_reason, created_at)
+			VALUES (?, 'github', ?, x'00', '****1234', 'secret', 'degraded', ?, '2026-01-01 00:00:00')
+		`, id, "o/"+id, reason.stored)
+		require.NoError(t, err)
+	}
+
+	require.NoError(t, db.Migrate(ctx, conn))
+
+	for id, reason := range reasons {
+		var got string
+		require.NoError(t, conn.QueryRowContext(ctx, "SELECT ingestion_status_reason FROM repos WHERE id = ?", id).Scan(&got))
+		require.Equal(t, reason.want, got, id)
+	}
+}
