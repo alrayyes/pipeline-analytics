@@ -1,0 +1,4 @@
+# Test fixtures, not secrets: a fake token in redact_test.go and in store_test.go.
+7dffe2832d5b2f85b9f3bf704748e1a5af15b3b9:internal/ingestion/redact_test.go:generic-api-key:13
+6d8fd78a1da47423406e04c3dc9a423516a71f30:internal/ingestion/redact_test.go:generic-api-key:13
+b3d9126b7bb11dad23d11b6f9f6dfb4e37eec2b3:internal/ingestion/sqlite/store_test.go:generic-api-key:559

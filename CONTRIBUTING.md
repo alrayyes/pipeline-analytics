@@ -138,14 +138,14 @@ is the source of truth if anything here drifts from it.
 `bunx lefthook install` yourself if you skipped that step. What each hook
 runs, straight from [`lefthook.yml`](lefthook.yml):
 
-- **`pre-commit`** (staged files only, fixes and restages): `gofmt`,
-  `go mod edit -fmt go.mod`, `biome check --write` for `web/`,
+- **`pre-commit`** (staged files only, fixes and restages): `gitleaks` on the staged
+  changes, `gofmt`, `go mod edit -fmt go.mod`, `biome check --write` for `web/`,
   `sort-package-json`, Prettier/`markdownlint` for Markdown, and Vale on the
   prose files CI gates. Every job takes the staged files, so an unrelated
   dirty file can't fail a commit, and builds wait for `pre-push`.
 - **`commit-msg`**: [commitlint](https://commitlint.js.org) against
   `@commitlint/config-conventional`.
-- **`pre-push`** (whole tree, never writes): `go vet`, `go test -race -cover`,
+- **`pre-push`** (whole tree, never writes): `gitleaks` over the history, `go vet`, `go test -race -cover`,
   `go mod tidy -diff`, `golangci-lint run` -- the Go commands run
   through Docker (`golang:<go.mod's version>-bookworm`,
   `scripts/lint-tool.sh`'s pinned golangci-lint) so the version checking your push
@@ -154,6 +154,11 @@ runs, straight from [`lefthook.yml`](lefthook.yml):
   `bun run lint`, `bun run test`, `bun run test:mutation`, `docker build`,
   `hadolint`, `goreleaser check`, Redocly, the `go.mod` formatting check
   and the Markdown/prose checks.
+
+`gitleaks` runs from the image pinned in
+[`.github/workflows/gitleaks.yml`](.github/workflows/gitleaks.yml) through
+`scripts/hook-tool.sh`, so Docker is all it needs. CI runs the same image over the
+full history on every pull request.
 
 The Go hooks create `~/.cache/go-build-docker` and the other cache
 directories themselves, so Docker doesn't create them as root on a clean
