@@ -3,6 +3,9 @@
 # result (rules/linting.md).
 output: [failure]
 
+# gitleaks scans the whole history in pre-push rather than the unpushed range:
+# it takes well under a second at this size, and CI does the same
+# (rules/secrets.md).
 # CI-only, on purpose: govulncheck. Its database changes without a commit,
 # so a pass here proves nothing the pipeline won't re-check.
 # CI-only, on purpose: bun audit. Advisories land overnight, same reason.
@@ -16,6 +19,8 @@ output: [failure]
 pre-commit:
   parallel: true
   commands:
+    gitleaks:
+      run: scripts/hook-tool.sh gitleaks git --staged --redact --no-banner
     go-fmt:
       glob: "*.go"
       run: >
@@ -83,6 +88,8 @@ commit-msg:
 pre-push:
   parallel: true
   commands:
+    gitleaks:
+      run: scripts/hook-tool.sh gitleaks git --redact --no-banner
     go-vet:
       run: >
         mkdir -p "$HOME/.cache/go-build-docker" "$HOME/.cache/go-mod-docker" &&

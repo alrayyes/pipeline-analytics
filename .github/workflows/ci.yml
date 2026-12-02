@@ -62,6 +62,7 @@ jobs:
           .github/scripts/playwright-image.test.sh
           .github/scripts/lint-mechanics.test.sh
           .github/scripts/auto-merge-token.test.sh
+          scripts/test-hook-tool.sh
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
