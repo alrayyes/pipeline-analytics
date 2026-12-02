@@ -22,6 +22,7 @@ expect() {
 }
 
 expect "hadolint hook, guarded by the docker group" 'hook-guard\.sh --push docker -- .*hadolint'
+expect "golangci-lint hook, guarded by the lint group, through the pinned image script" 'hook-guard\.sh --push lint -- scripts/lint-tool\.sh golangci-lint'
 expect "goreleaser check hook, guarded by the goreleaser group" 'hook-guard\.sh --push goreleaser --'
 expect "goreleaser check runs" 'goreleaser/goreleaser:v[0-9.]+ check'
 expect "redocly lint hook, guarded by the api group" 'hook-guard\.sh --push api -- bunx @redocly/cli lint'
@@ -30,6 +31,19 @@ expect "playwright image check, guarded by the web group" 'hook-guard\.sh --push
 expect "output: [failure] at the top level" '^output: \[failure\]$'
 expect "govulncheck named CI-only" '^# CI-only.*govulncheck'
 expect "bun audit named CI-only" '^# CI-only.*bun audit'
+
+# hadolint and golangci-lint each have one pin, in scripts/lint-tool.sh, so
+# the hook and CI can't check with different versions.
+root="$(cd "$(dirname "$file")" && pwd)"
+for image in hadolint/hadolint golangci/golangci-lint; do
+	stray=$(grep -rIl --exclude-dir=.git --exclude-dir=node_modules -- "$image:" "$root" | grep -v '/scripts/lint-tool\.sh$' | grep -v 'lefthook-parity\.test\.sh$' || true)
+	if [ -z "$stray" ]; then
+		echo "ok:   $image is pinned only in scripts/lint-tool.sh"
+	else
+		echo "FAIL: $image is pinned outside scripts/lint-tool.sh: $stray"
+		failures=$((failures + 1))
+	fi
+done
 
 # Every hook that runs a Go image creates the cache directories first, or
 # Docker creates them as root and the hook fails with permission denied.

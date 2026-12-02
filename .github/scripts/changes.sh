@@ -17,11 +17,11 @@ GO_SOURCES='\.go$|^go\.(mod|sum)$'
 
 declare -A pattern=(
 	[go]="$GO_SOURCES|^openapi/|^internal/webassets/|^codecov\.yml$"
-	[lint]="$GO_SOURCES|^\.golangci\.ya?ml$"
+	[lint]="$GO_SOURCES|^\.golangci\.ya?ml$|^scripts/lint-tool\.sh$"
 	[web]='^web/|^CHANGELOG\.md$'
 	# e2e and lighthouse build the real binary, so they cover the frontend and Go.
 	[binary]="$GO_SOURCES|^web/|^CHANGELOG\.md$|^internal/webassets/"
-	[docker]="$GO_SOURCES|^Dockerfile$|^\.dockerignore$|^\.hadolint"
+	[docker]="$GO_SOURCES|^Dockerfile$|^\.dockerignore$|^\.hadolint|^scripts/lint-tool\.sh$"
 	[api]='^openapi/|^docs/api/|^redocly\.ya?ml$|^\.spectral\.ya?ml$|^package\.json$|^bun\.lock$'
 	[package]='^package\.json$|^web/package\.json$|^bun\.lock$'
 	[goreleaser]='^\.goreleaser\.ya?ml$'

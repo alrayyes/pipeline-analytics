@@ -40,6 +40,7 @@ expect "a Go source file" "binary docker go lint" internal/httpserver/server.go
 expect "a Go test file" "binary docker go lint" internal/metrics/metrics_test.go
 expect "go.mod" "binary docker go lint" go.mod
 expect "the lint config" "lint md" .golangci.yml
+expect "the lint tool script" "docker lint" scripts/lint-tool.sh
 expect "a frontend source file" "binary web" web/src/lib/format.ts
 expect "a Svelte component" "binary web" web/src/routes/+page.svelte
 expect "the frontend lockfile" "binary web" web/bun.lock

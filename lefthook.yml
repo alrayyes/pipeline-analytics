@@ -120,14 +120,7 @@ pre-push:
         -e GOMODCACHE=/gomod -v "$HOME/.cache/go-mod-docker:/gomod"
         golang:1.27.2-bookworm sh -c 'go mod edit -fmt -print go.mod | diff -u go.mod -'
     golangci-lint:
-      run: >
-        mkdir -p "$HOME/.cache/go-build-docker" "$HOME/.cache/golangci-lint-docker" &&
-        .github/scripts/hook-guard.sh --push lint --
-        docker run --rm --user "$(id -u):$(id -g)"
-        -v "$(pwd):/src" -w /src
-        -e GOCACHE=/gocache -v "$HOME/.cache/go-build-docker:/gocache"
-        -e GOLANGCI_LINT_CACHE=/cache -v "$HOME/.cache/golangci-lint-docker:/cache"
-        golangci/golangci-lint:v2.13.2 golangci-lint run ./...
+      run: .github/scripts/hook-guard.sh --push lint -- scripts/lint-tool.sh golangci-lint ./...
     spectral:
       run: .github/scripts/hook-guard.sh --push api -- bunx spectral lint --display-only-failures openapi/openapi.yaml
     redocly:
@@ -165,7 +158,7 @@ pre-push:
     # rebuilds that binary itself before building the image, same shape as
     # ci.yml's docker job.
     hadolint:
-      run: .github/scripts/hook-guard.sh --push docker -- sh -c 'docker run --rm -i -v "$PWD/.hadolint.yaml:/.hadolint.yaml:ro" hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d hadolint --config /.hadolint.yaml - < Dockerfile'
+      run: .github/scripts/hook-guard.sh --push docker -- scripts/lint-tool.sh hadolint
     docker-build:
       run: .github/scripts/hook-guard.sh --push docker -- sh -c 'go build -o pipeline-analytics ./cmd/pipeline-analytics && docker build -t pipeline-analytics:pre-push . && rm -f pipeline-analytics'
     # Whole tree, not just the prose files mechanics/style below check --
