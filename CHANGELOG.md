@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.95.1](https://github.com/alrayyes/pipeline-analytics/compare/v0.95.0...v0.95.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* carry the release version in the OpenAPI spec ([#814](https://github.com/alrayyes/pipeline-analytics/issues/814)) ([9074992](https://github.com/alrayyes/pipeline-analytics/commit/907499225b41d9d422dac243282784d408d08dd3)), closes [#813](https://github.com/alrayyes/pipeline-analytics/issues/813)
+
 ## [0.95.0](https://github.com/alrayyes/pipeline-analytics/compare/v0.94.11...v0.95.0) (2026-12-01)
 
 
