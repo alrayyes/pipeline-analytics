@@ -253,6 +253,11 @@ request open; merging it tags the release, and
 [goreleaser](https://goreleaser.com) cross-compiles the binaries and builds
 the multi-arch Docker image. Nobody picks a version by hand.
 
+The release pull request also moves `info.version` in `openapi/openapi.yaml`, the
+lines between its `x-release-please` comments, so the API reports the version of
+the binary that serves it. `scripts/check-openapi-version.sh` fails the pull
+request when that version and `.release-please-manifest.json` disagree.
+
 The release workflow's `screenshots` job then recaptures the screenshots in
 the README against the new build and opens a PR with the diff for review.
 There is one image per page under `web/src/routes/`, except `/releases` and
