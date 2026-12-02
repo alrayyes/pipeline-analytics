@@ -3,9 +3,8 @@
 # both call (markdown.md, "Running Vale"). With file arguments it checks
 # those; with none, the same list the CI job checks.
 #
-# Uses a `vale` on PATH (CI's job runs inside the image, so it finds one).
-# Without one, and with Docker, it runs the same pinned image, so a
-# contributor's machine needs nothing installed.
+# Runs the pinned image below, here and in CI, so a machine needs Docker and
+# nothing else. There is no host fallback (rules/linting.md).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -17,13 +16,8 @@ if [ "$#" -eq 0 ]; then
 	set -- README.md CONTRIBUTING.md SECURITY.md .github/PULL_REQUEST_TEMPLATE.md
 fi
 
-if command -v vale >/dev/null 2>&1; then
-	vale sync
-	exec vale "$@"
-fi
-
 if ! command -v docker >/dev/null 2>&1; then
-	echo "lint-prose: neither vale nor docker is installed" >&2
+	echo "lint-prose: vale runs from its image, and docker is not on PATH" >&2
 	exit 127
 fi
 
