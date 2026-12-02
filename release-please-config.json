@@ -1,6 +1,13 @@
 {
   "release-type": "go",
   "packages": {
-    ".": {}
+    ".": {
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "openapi/openapi.yaml"
+        }
+      ]
+    }
   }
 }

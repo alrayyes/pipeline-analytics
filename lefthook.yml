@@ -88,6 +88,8 @@ commit-msg:
 pre-push:
   parallel: true
   commands:
+    openapi-version:
+      run: scripts/check-openapi-version.sh
     gitleaks:
       run: scripts/hook-tool.sh gitleaks git --redact --no-banner
     go-vet:

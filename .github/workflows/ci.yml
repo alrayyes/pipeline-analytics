@@ -63,6 +63,7 @@ jobs:
           .github/scripts/lint-mechanics.test.sh
           .github/scripts/auto-merge-token.test.sh
           scripts/test-hook-tool.sh
+          scripts/check-openapi-version.sh
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
