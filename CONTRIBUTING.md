@@ -11,8 +11,9 @@ usable if you want to run it locally, poke at the code, or send a fix.
 - [bun](https://bun.sh) 1.3.x — not 1.4+. Bun 1.4 defaults to a
   `bun.lock` format Dependabot's own bun updater can't read yet; see the
   comment in [`web/package.json`](web/package.json).
-- [golangci-lint](https://golangci-lint.run) v2, pinned version in
-  [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+- [golangci-lint](https://golangci-lint.run) v2, run from the image pinned in
+  [`scripts/lint-tool.sh`](scripts/lint-tool.sh), which the hook and CI share,
+  as they do for `hadolint`.
 - [Playwright](https://playwright.dev) needs a Chromium download the first
   time you run the E2E suite on your own machine:
   `cd web && bunx playwright install --with-deps chromium`. CI doesn't: the
@@ -147,7 +148,7 @@ runs, straight from [`lefthook.yml`](lefthook.yml):
 - **`pre-push`** (whole tree, never writes): `go vet`, `go test -race -cover`,
   `go mod tidy -diff`, `golangci-lint run` -- the Go commands run
   through Docker (`golang:<go.mod's version>-bookworm`,
-  `golangci/golangci-lint:<CI's pin>`) so the version checking your push
+  `scripts/lint-tool.sh`'s pinned golangci-lint) so the version checking your push
   is always the one the repo declares, not whatever your package manager
   last updated -- plus `sort-package-json --check`, `bun run check`,
   `bun run lint`, `bun run test`, `bun run test:mutation`, `docker build`,
