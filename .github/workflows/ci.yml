@@ -482,16 +482,9 @@ jobs:
     if: needs.changes.outputs.vale == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The official image, as markdown.md's "Running Vale" says. Its
-    # entrypoint is vale itself, so it's cleared; the image ships node but
-    # neither git nor bash, which the checkout and the script need. The
-    # image reference lives in scripts/lint-prose.sh, the hooks' entry point
-    # too, so there is one place to bump it.
-    container:
-      image: jdkato/vale:v3.21.0@sha256:8a5a05b5c1751c6a6132ca459d67ffe3ad2cc338abc5795ee634470dd39de9c4
-      options: --entrypoint ""
+    # The script runs the official image (markdown.md's "Running Vale") and
+    # holds its only pin, so the hooks and this job can't disagree.
     steps:
-      - run: apk add --no-cache bash git
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: scripts/lint-prose.sh
 
